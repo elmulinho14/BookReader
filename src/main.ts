@@ -12,6 +12,7 @@ import { type Attempt, awards, compile, newAttempt } from './solve';
 import { Study } from './study';
 import { exportBundle, imageUrl, importBundle, openLibrary, openVisual } from './transfer';
 import { type Node, moveLabel, turnOf } from './tree';
+import { checkVersion, isStale } from './version';
 import { VISUAL_URL, tabs, visualPage } from './visual-pages';
 
 let books = await openLibrary();
@@ -225,7 +226,14 @@ function route() {
   if (view === 'vezba' && c.exercises[n - 1]) return exercise(b, c, n);
   chapterPage(b, c);
 }
-addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+addEventListener('hashchange', () => {
+  // Between two pages nothing is lost: progress is saved after every move.
+  if (isStale()) { location.reload(); return; }
+  route();
+  scrollTo(0, 0);
+  if (import.meta.env.PROD) void checkVersion();
+});
+if (import.meta.env.PROD) document.addEventListener('visibilitychange', () => { if (!document.hidden) void checkVersion(); });
 route();
 onSync(async (changed) => {
   if (changed) { books = await openLibrary(); visual = openVisual(); }
