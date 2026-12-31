@@ -31,3 +31,9 @@ PGN with nested variations. Write `+` and `#` where the book has them; the parse
 `content/` is its own git repository, pushed to the **private** repo `BookReader-data`; the app on the reader's devices reads chapters from its `main` branch. When a chapter passes the checks, commit it inside `content/` and push `main`. Never push `content/` anywhere public. The `progress` branch belongs to the app: leave it alone.
 
 Exercise ids are the key under which scores are saved, so do not rename the ids of a chapter that has been delivered.
+
+## Visualization exercises
+
+These live in one file, `content/anderson-1/visualization.yaml`: `title, author, intro, chapters: [ {number, title, intro, exercises: [ {id, players, event, fen, moves, before, after, ask?} ]} ]`. `before` is shown with the moves, `after` only once the answers are in. The app makes up the questions itself, so only `ask` is needed for an extra one from the author.
+
+`scripts/extract-visualization.py` reads positions, moves and English text from the PDF. Use an exercise as it is only when it is `verified`; look at the page for the rest. From chapter 7 on some exercises end with "How does White win?", which the app cannot ask yet. Where the author's verdict and the answer diagram disagree, keep the verdict and add a note.

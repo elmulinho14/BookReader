@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { type Exercise, type Position, parseChapter, treeOf } from '../src/content';
 import { compile, maxPoints } from '../src/solve';
 import { walk } from '../src/tree';
+import { lineOf, visualBooks } from '../src/visual';
 
 const withEngine = process.argv.includes('--engine');
 let problems = 0;
@@ -47,6 +48,16 @@ async function checkPosition(where: string, dir: string, p: Position) {
     problem(where, (e as Error).message);
     return null;
   }
+}
+
+for (const file of globSync('content/*/visualization.yaml')) {
+  let total = 0;
+  for (const c of visualBooks({ [file]: readFileSync(file, 'utf8') })[0].chapters)
+    for (const e of c.exercises) {
+      total++;
+      try { if (!lineOf(e).nodes.length) problem(`${file} vežba ${e.id}`, 'nema poteza'); } catch (err) { problem(`${file} vežba ${e.id}`, (err as Error).message); }
+    }
+  console.log(`${file}: ${total} vežbi vizuelizacije`);
 }
 
 const only = process.argv.filter((a) => /^\d+$/.test(a)).map(Number);

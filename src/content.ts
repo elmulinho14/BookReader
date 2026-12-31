@@ -53,7 +53,7 @@ export function buildLibrary(files: Record<string, string>): Book[] {
     books.set(idOf(path), { ...meta, id: idOf(path), ready: new Map() });
   }
   for (const [path, source] of Object.entries(files)) {
-    if (path.endsWith('/book.yaml')) continue;
+    if (!/\/chapter-\d+\.yaml$/.test(path)) continue;
     const chapter = parseChapter(source);
     books.get(idOf(path))?.ready.set(chapter.number, chapter);
   }

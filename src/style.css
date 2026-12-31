@@ -65,6 +65,20 @@ button.line { text-align: left; }
 .promotion button { width: 20%; aspect-ratio: 1; padding: 0; position: relative; background: #f0d9b5; }
 .promotion .cg-wrap piece { inset: 6%; width: 88%; height: 88%; }
 
+/* Visualization */
+.tabs { display: flex; gap: 1.4rem; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+.tabs a { padding: .35rem 0 .55rem; color: var(--muted); text-decoration: none; font-weight: 600; margin-bottom: -1px; border-bottom: 2px solid transparent; }
+.tabs a[aria-current=page] { color: var(--ink); border-color: var(--accent); }
+.levels { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0; }
+.choices { display: grid; gap: .5rem; margin: .5rem 0 1rem; } .choices button { text-align: left; padding: .6rem .9rem; }
+.line-to-follow { font-size: 1.2rem; font-weight: 650; line-height: 1.7; }
+.palette { display: grid; grid-template-columns: repeat(6, minmax(0, 3.4rem)); gap: .35rem; margin: .4rem 0 .7rem; }
+.palette button { position: relative; width: 100%; height: auto; aspect-ratio: 1; padding: 0; background: #f0d9b5; } .palette button.on { background: #cdd26a; border-color: var(--accent); }
+.palette piece { inset: 6%; width: 88%; height: 88%; }
+.piece-icon.cg-wrap { display: inline-block; position: relative; width: 1.7em; height: 1.7em; vertical-align: -.5em; background: #f0d9b5; border-radius: 4px; } .piece-icon piece { width: 100%; height: 100%; }
+.cover { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 6px; color: var(--muted); } .cover[hidden] { display: none; }
+.answers { list-style: none; padding: 0; } .answers li { margin: .4rem 0; padding-left: .7rem; border-left: 3px solid var(--good); } .answers li.wrong { border-color: var(--bad); }
+
 button, a { touch-action: manipulation; }
 .study .board-col { position: sticky; top: 1rem; }
 

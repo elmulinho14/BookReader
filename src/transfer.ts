@@ -1,4 +1,5 @@
 import { type Book, buildLibrary, treeOf } from './content';
+import { type VisualBook, lineOf, visualBooks } from './visual';
 import { type Store, loadStore, mergeProgress, saveStore } from './progress';
 
 /** Books and progress in one file, for moving between devices. */
@@ -21,6 +22,7 @@ export async function openLibrary(): Promise<Book[]> {
   content = { files: { ...stored.files, ...local.files }, images: { ...stored.images, ...local.images } };
   return buildLibrary(content.files);
 }
+export const openVisual = (): VisualBook[] => visualBooks(content.files);
 export const imageUrl = (path: string): string | undefined => content.images[path];
 
 export async function exportBundle() {
@@ -44,6 +46,7 @@ export function parseBundle(text: string): Bundle {
   if (b.version !== 1) throw new Error('Fajl je iz novije verzije aplikacije. Osveži stranicu pa probaj ponovo.');
   for (const book of buildLibrary(b.files))
     for (const c of book.ready.values()) [...c.lesson, ...c.exercises].forEach(treeOf); // throws on unreadable positions
+  for (const v of visualBooks(b.files)) for (const c of v.chapters) c.exercises.forEach(lineOf);
   return b;
 }
 

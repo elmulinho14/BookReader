@@ -10,10 +10,12 @@ import { Solving } from './exercise';
 import { chapterProgress, markLessonRead, saveFirst, summarize } from './progress';
 import { type Attempt, awards, compile, newAttempt } from './solve';
 import { Study } from './study';
-import { exportBundle, imageUrl, importBundle, openLibrary } from './transfer';
+import { exportBundle, imageUrl, importBundle, openLibrary, openVisual } from './transfer';
 import { type Node, moveLabel, turnOf } from './tree';
+import { VISUAL_URL, tabs, visualPage } from './visual-pages';
 
 let books = await openLibrary();
+let visual = openVisual();
 const app = document.getElementById('app')!;
 let cleanup: (() => void)[] = [];
 
@@ -23,6 +25,8 @@ const page = (crumbs: (HTMLElement | string)[], ...content: (HTMLElement | null)
 const own = <T extends { destroy(): void }>(x: T): T => { cleanup.push(() => x.destroy()); return x; };
 const chapterUrl = (b: Book, c: Chapter) => `#/${b.id}/${c.number}`;
 const isClean = (a: Attempt) => !a.mistakes && !a.helps;
+
+const reset = () => { cleanup.forEach((f) => f()); cleanup = []; };
 
 function heading(p: Position) {
   return h('div.game', {}, p.players && h('strong', {}, p.players), p.event && h('span', {}, p.event));
@@ -72,6 +76,7 @@ function transfer() {
     try {
       importBundle(await file.text());
       books = await openLibrary();
+      visual = openVisual();
       home();
       app.querySelector('.transfer p')!.textContent = 'Učitano.';
     } catch (e) {
@@ -85,7 +90,7 @@ function transfer() {
 }
 
 function home() {
-  page(['BookReader'], ...(books.length ? books.map((b) => h('section', {},
+  page(['BookReader'], tabs('books'), ...(books.length ? books.map((b) => h('section', {},
     h('h1', {}, b.title), h('p.muted', {}, b.author),
     h('ol.chapters', {}, ...b.chapters.map((title, i) => {
       const c = b.ready.get(i + 1);
@@ -178,8 +183,6 @@ function exercise(b: Book, c: Chapter, n: number) {
   const e: Exercise = c.exercises[n - 1];
   const url = `${chapterUrl(b, c)}/vezba`;
   const crumbs = [link('#/', 'BookReader'), link(chapterUrl(b, c), `${c.number}. ${c.title}`), `Vežba ${n}/${c.exercises.length}`];
-  const reset = () => { cleanup.forEach((f) => f()); cleanup = []; };
-
   const solve = (again: boolean) => {
     reset();
     const start = again ? newAttempt() : chapterProgress(b.id, c.number).exercises[e.id] ?? newAttempt();
@@ -210,8 +213,8 @@ function exercise(b: Book, c: Chapter, n: number) {
 }
 
 function route() {
-  cleanup.forEach((f) => f());
-  cleanup = [];
+  reset();
+  if (location.hash.startsWith(VISUAL_URL)) return visualPage(visual, location.hash.split('/').slice(2), { page, own, reset });
   const [, bookId, chapterNo, view, item] = location.hash.split('/');
   const b = books.find((x) => x.id === bookId);
   const c = b?.ready.get(Number(chapterNo));
@@ -224,10 +227,9 @@ function route() {
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 route();
 onSync(async (changed) => {
-  if (changed) books = await openLibrary();
+  if (changed) { books = await openLibrary(); visual = openVisual(); }
   // Never redraw under someone who is reading or solving; they get the news on the next page.
-  const reading = /\/(lekcija|vezba)\//.test(location.hash) && app.querySelector('.study');
-  if (reading) return;
+  if (app.querySelector('.study')) return;
   const status = app.querySelector('.sync-status');
   if (changed || !status || (state.kind === 'ok' && app.querySelector('#token'))) route();
   else status.textContent = syncStatus();

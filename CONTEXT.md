@@ -55,3 +55,28 @@ The only attempt at an exercise that counts towards the chapter score. Later att
 
 **Chapter score** (skor poglavlja):
 The sum of points from first attempts, graded on the author's own scale once every exercise is finished.
+
+### Visualization
+
+**Visualization exercise** (vežba vizuelizacije):
+A position and a given sequence of moves which the reader plays through in the head, then answers questions about the resulting position. The moves are given, not searched for.
+_Avoid_: Exercise (that is a position whose moves must be found)
+
+**Final position** (završna pozicija):
+The position after the last given move of a visualization exercise, which the reader never sees before answering.
+
+**Ply** (polupotez):
+One move by one side. The length of a visualization exercise is counted in plies.
+_Avoid_: Half-move
+
+**Visibility level** (stepen):
+How much of the board the reader sees while following the moves: the starting position, an empty board, or nothing.
+
+**Clarity** (jasnoća):
+The reader's own rating, 1 to 3, of how clearly the final position was seen, given before the answer is checked.
+
+**Depth barrier** (granica):
+The greatest number of plies at which the reader still answers at least 80% of visualization exercises correctly, tracked separately for each visibility level.
+
+**Warm-up** (zagrevanje):
+A few pieces shown briefly, then hidden, which the reader puts back from memory.
