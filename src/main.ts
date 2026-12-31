@@ -2,15 +2,16 @@ import 'chessground/assets/chessground.base.css';
 import 'chessground/assets/chessground.brown.css';
 import 'chessground/assets/chessground.cburnett.css';
 import './style.css';
+import { lineText } from './board';
 import { type Book, type Chapter, type Exercise, type Position, treeOf } from './content';
 import { figurines, h, paragraphs, plural } from './dom';
 import { NEW_TOKEN_URL, REPO_NAME, connect, disconnect, isConnected, onSync, startSync, state, sync } from './github';
 import { Solving } from './exercise';
 import { chapterProgress, markLessonRead, saveFirst, summarize } from './progress';
-import { type Attempt, newAttempt } from './solve';
+import { type Attempt, awards, compile, newAttempt } from './solve';
 import { Study } from './study';
 import { exportBundle, imageUrl, importBundle, openLibrary } from './transfer';
-import { turnOf } from './tree';
+import { type Node, moveLabel, turnOf } from './tree';
 
 let books = await openLibrary();
 const app = document.getElementById('app')!;
@@ -150,6 +151,27 @@ function lesson(b: Book, c: Chapter, n: number) {
       h('label.toggle', {}, h('input', { type: 'checkbox', checked: always, onchange: () => { localStorage.setItem(ALWAYS, always ? '0' : '1'); route(); } }), ' Uvek prikaži sve'))));
 }
 
+/** Which moves the author gives points for, and how this attempt did there. */
+function scoring(e: Exercise, a: Attempt, study: Study, root: Node) {
+  const steps = compile(root);
+  const path = (n: Node) => { const ucis: string[] = []; for (let m = n; m.parent; m = m.parent) ucis.unshift(m.uci); return figurines(lineText(root.fen, ucis)); };
+  const show = (n: Node) => h('button.link.line', { onclick: () => study.goto(n) }, path(n));
+  const points = (x: number) => plural(x, 'poen', 'poena', 'poena');
+  const partials: Node[] = [];
+  const collect = (n: Node) => n.children.forEach((m) => { if (m.partial) partials.push(m); collect(m); });
+  collect(root);
+  const at = (step: number) => figurines(moveLabel(steps[step].node, true));
+  const tries = (a.tries ?? []).map((t) => h('li', {}, `Na mestu poteza ${at(t.step)}: `,
+    t.kind === 'help' ? 'pomoć ili preskočeno' : `${figurines(t.san ?? '')} ${t.kind === 'good' ? '– dobar potez, nije greška' : '– greška'}`));
+  return h('details.scoring', { open: a.earned < e.stars }, h('summary', {}, 'Bodovanje'),
+    h('ul', {}, ...awards(steps).map(({ step, node, moves, sidelines }) => {
+      const got = a.awards?.find(([s]) => s === step)?.[1];
+      return h('li', {}, show(node), ` – ${points(node.points)}`, got === undefined ? '' : `, ti: ${got}`,
+        h('small', {}, `Bez greške i pomoći u ${plural(moves, 'potezu', 'poteza', 'poteza')}${moves > 1 ? ' zaredom' : ''}${sidelines ? ', računajući i sporedne varijante' : ''}.`));
+    }), ...partials.map((n) => h('li', {}, show(n), ` – najviše ${points(n.partial)} za celu vežbu`))),
+    tries.length ? h('div', {}, h('b', {}, 'Tvoj pokušaj'), h('ul', {}, ...tries)) : null);
+}
+
 function exercise(b: Book, c: Chapter, n: number) {
   const e: Exercise = c.exercises[n - 1];
   const url = `${chapterUrl(b, c)}/vezba`;
@@ -168,13 +190,14 @@ function exercise(b: Book, c: Chapter, n: number) {
 
   const review = (a: Attempt, again: boolean) => {
     reset();
-    const study = own(new Study(treeOf(e)));
+    const root = treeOf(e);
+    const study = own(new Study(root));
     const errors = [a.mistakes && plural(a.mistakes, 'greška', 'greške', 'grešaka'), a.helps && plural(a.helps, 'pomoć', 'pomoći', 'pomoći')].filter(Boolean).join(', ') || 'bez greške';
     page(crumbs, h('div.study', {}, study.boardEl, h('div.panel', {},
       h('h2', {}, `Vežba ${e.id} `, h('span.stars', {}, '★'.repeat(e.stars))),
       h('p.result', {}, h('strong', {}, `${a.earned}/${e.stars}`), ` ${again ? 'u ponovnom pokušaju' : 'iz prvog pokušaja'} · ${errors}`),
       e.theme ? h('p', {}, h('em', {}, figurines(e.theme))) : null,
-      heading(e), checkNote(b, e), study.movesEl,
+      heading(e), checkNote(b, e), scoring(e, a, study, root), study.movesEl,
       h('div.pager', {}, h('button', { onclick: () => solve(true) }, 'Reši ponovo'),
         n < c.exercises.length ? h('a.primary', { href: `${url}/${n + 1}` }, 'Sledeća vežba →') : h('a.primary', { href: chapterUrl(b, c) }, 'Rezultat poglavlja')))));
   };

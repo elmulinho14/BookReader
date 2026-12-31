@@ -52,13 +52,21 @@ export interface Attempt {
   done: boolean;
   /** When it was finished (ms), to tell which of two devices was first. */
   doneAt?: number;
+  /** What was tried at which step, for the review: a wrong move, an equally good one, or help. */
+  tries?: Try[];
+  /** Points collected at each step that awards any. Missing in attempts from before this was recorded. */
+  awards?: [step: number, points: number][];
 }
+export interface Try { step: number; kind: 'wrong' | 'good' | 'help'; san?: string }
 
 export const newAttempt = (): Attempt =>
-  ({ step: 0, earned: 0, mistakes: 0, helps: 0, clean: true, cap: null, done: false });
+  ({ step: 0, earned: 0, mistakes: 0, helps: 0, clean: true, cap: null, done: false, tries: [], awards: [] });
 
-export const mistake = (a: Attempt): Attempt => ({ ...a, mistakes: a.mistakes + 1, clean: false });
-export const help = (a: Attempt): Attempt => ({ ...a, helps: a.helps + 1, clean: false });
+export const note = (a: Attempt, kind: Try['kind'], san?: string): Attempt =>
+  ({ ...a, ...(a.tries && { tries: [...a.tries, { step: a.step, kind, ...(san && { san }) }] }) });
+
+export const mistake = (a: Attempt, san?: string): Attempt => ({ ...note(a, 'wrong', san), mistakes: a.mistakes + 1, clean: false });
+export const help = (a: Attempt): Attempt => ({ ...note(a, 'help'), helps: a.helps + 1, clean: false });
 export const partial = (a: Attempt, points: number): Attempt => ({ ...a, cap: Math.min(points, a.cap ?? points) });
 
 /** Completes the current step, collecting the points awarded there. */
@@ -67,7 +75,8 @@ export function advance(a: Attempt, steps: Step[]): Attempt {
   const next = { ...a, step: a.step + 1, done: a.step + 1 >= steps.length };
   if (kind === 'back' || !node.points) return next;
   const award = a.clean ? Math.min(node.points, a.cap ?? node.points) : 0;
-  return { ...next, earned: a.earned + award, clean: true, cap: a.cap === null ? null : a.cap - award };
+  return { ...next, earned: a.earned + award, clean: true, cap: a.cap === null ? null : a.cap - award,
+    ...(a.awards && { awards: [...a.awards, [a.step, award]] }) };
 }
 
 /** Gives up the rest of the current variation, up to the return to the branching point or the end. */
@@ -82,3 +91,24 @@ export function skipVariation(a: Attempt, steps: Step[]): Attempt {
 
 export const maxPoints = (steps: Step[]): number =>
   steps.reduce((sum, s) => sum + (s.kind === 'back' ? 0 : s.node.points), 0);
+
+export interface Award {
+  step: number;
+  node: Node;
+  /** How many moves have to be found without a mistake or help for these points. */
+  moves: number;
+  /** Whether some of those moves are in sidelines that do not lead to the award. */
+  sidelines: boolean;
+}
+/** Where the points are, in the order they come up while solving. */
+export function awards(steps: Step[]): Award[] {
+  const out: Award[] = [];
+  let moves = 0;
+  let sidelines = false;
+  steps.forEach(({ kind, node }, step) => {
+    if (kind === 'find') moves++;
+    if (kind === 'back' && moves) sidelines = true;
+    if (kind !== 'back' && node.points) { out.push({ step, node, moves, sidelines }); moves = 0; sidelines = false; }
+  });
+  return out;
+}

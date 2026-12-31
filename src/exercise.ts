@@ -2,7 +2,7 @@ import { Board, arrow, circle, lineText, play } from './board';
 import type { Exercise } from './content';
 import { figurines, h, paragraphs, plural } from './dom';
 import { asGoodAsBook, engine } from './engine';
-import { type Attempt, type Step, advance, compile, help, maxPoints, mistake, newAttempt, partial, skipVariation } from './solve';
+import { type Attempt, type Step, advance, compile, help, maxPoints, mistake, newAttempt, note as noteTry, partial, skipVariation } from './solve';
 import { renderMoves } from './study';
 import { type Node, moveLabel, turnOf } from './tree';
 
@@ -143,6 +143,7 @@ export class Solving {
       const good = await asGoodAsBook(from, node.uci, uci).catch(() => false);
       if (!this.alive) return;
       if (good) {
+        this.update(noteTry(this.attempt, 'good', played.san));
         this.say('info', `${name} je dobar potez, ali autor traži drugi. Ovo se ne računa kao greška.`);
         await wait(700);
         if (this.alive) this.ask(true);
@@ -151,7 +152,7 @@ export class Solving {
     } else await wait(700);
     if (!this.alive) return;
 
-    this.update(mistake(this.attempt));
+    this.update(mistake(this.attempt, played.san));
     const line: string[] = [];
     for (let n = inBook?.children[0]; n; n = n.children[0]) line.push(n.uci);
     const note = inBook ? authorNote(inBook) : '';

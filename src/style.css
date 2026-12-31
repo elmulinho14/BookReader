@@ -50,6 +50,10 @@ button.move:disabled { color: inherit; cursor: default; } button.move:hover:not(
 button.move.current { background: var(--accent); color: var(--on-accent); }
 .sideline { margin: .15rem 0 .15rem .35rem; padding-left: .8rem; border-left: 2px solid var(--line); } .sideline button.move { font-weight: 450; }
 .note { color: var(--muted); }
+.points { margin-left: .3em; font-size: .85em; color: var(--accent); } .current .points { color: inherit; }
+.scoring { margin: .6rem 0 .9rem; padding: .5rem .85rem; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+.scoring summary { cursor: pointer; font-weight: 600; } .scoring ul { margin: .4rem 0; padding-left: 1.1rem; } .scoring li { margin: .35rem 0; } .scoring small { display: block; }
+button.line { text-align: left; }
 .message { padding: .6rem .85rem; border-radius: 6px; background: var(--card); border: 1px solid var(--line); min-height: 2.8rem; }
 .message.good { border-color: var(--good); color: var(--good); } .message.bad { border-color: var(--bad); color: var(--bad); }
 .branch { color: var(--accent); font-weight: 600; min-height: 1.6rem; }

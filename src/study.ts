@@ -1,5 +1,5 @@
 import { Board, arrow, lineText, play } from './board';
-import { figurines, h } from './dom';
+import { figurines, h, plural } from './dom';
 import { type Line, engine, scoreText } from './engine';
 import { type Node, moveLabel, toPgn, turnOf } from './tree';
 
@@ -8,7 +8,8 @@ export function renderMoves(root: Node, current: Node | null, onClick: ((n: Node
   const text = (s: string, cls: string) => (s ? h(`span.${cls}`, {}, `${figurines(s)} `) : null);
   const move = (n: Node, num: boolean) =>
     h('button.move', { className: `move${n === current ? ' current' : ''}`, disabled: !onClick, onclick: () => onClick?.(n) },
-      figurines(moveLabel(n, num)) + (n.evaluation ? ` ${n.evaluation}` : ''));
+      figurines(moveLabel(n, num)) + (n.evaluation ? ` ${n.evaluation}` : ''),
+      n.points ? h('span.points', { title: plural(n.points, 'poen', 'poena', 'poena') }, `★${n.points}`) : null);
   // A remark that continues the sentence (", but...") follows its move without a space.
   const gap = (s: string) => (/^[,.;:]/.test(s) ? '' : ' ');
   const line = (from: Node, into: HTMLElement, num = true) => {
@@ -91,7 +92,7 @@ export class Study {
     this.board.destroy();
   }
 
-  private goto(n: Node) { this.current = n; this.explore = []; this.render(); }
+  goto(n: Node) { this.current = n; this.explore = []; this.render(); }
   private first() { this.goto(this.root); }
   private last() {
     if (this.hidden) return;
