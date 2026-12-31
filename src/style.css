@@ -1,3 +1,5 @@
+input[type=password] { font: inherit; padding: .4rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); flex: 1 1 12rem; min-width: 0; max-width: 28rem; }
+form.actions { align-items: center; }
 /* Chess symbols are drawn small in most fonts; scale them to the height of the text. */
 @font-face { font-family: Figurine; src: local("Apple Symbols"), local("Segoe UI Symbol"), local("DejaVu Sans"); unicode-range: U+2654-265F; size-adjust: 135%; }
 :root {

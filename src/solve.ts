@@ -50,6 +50,8 @@ export interface Attempt {
   /** Points still available after a move the author gives only partial points for. */
   cap: number | null;
   done: boolean;
+  /** When it was finished (ms), to tell which of two devices was first. */
+  doneAt?: number;
 }
 
 export const newAttempt = (): Attempt =>

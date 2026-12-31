@@ -11,7 +11,7 @@ Aplikacija radi na http://localhost:5317. Napredak se čuva u browseru u kojem j
 
 ## Na telefonu
 
-Javna verzija ne sadrži nijednu knjigu. Na računaru na početnoj strani klikni „Sačuvaj fajl“, prebaci fajl na telefon i tamo klikni „Učitaj fajl“.
+Javna verzija ne sadrži nijednu knjigu. Poglavlja i skor su u privatnom repou, a aplikacija ih čita uz pristupni ključ koji se unosi na početnoj strani, jednom po uređaju. Bez GitHub-a: „Sačuvaj fajl“ na jednom uređaju, „Učitaj fajl“ na drugom.
 
 ## Obrada poglavlja
 

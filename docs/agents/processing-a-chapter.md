@@ -23,3 +23,9 @@ PGN with nested variations. Write `+` and `#` where the book has them; the parse
 - A comment on an opponent's move is visible before the reader answers it: keep spoilers out.
 - Lines given only in words stay comments.
 - When the lesson gives moves before a diagram, add an entry from the starting position whose `id` starts with a letter (see chapter 2), then the diagram itself.
+
+## Delivering the chapter
+
+`content/` is its own git repository, pushed to the **private** repo `BookReader-data`; the app on the reader's devices reads chapters from its `main` branch. When a chapter passes the checks, commit it inside `content/` and push `main`. Never push `content/` anywhere public. The `progress` branch belongs to the app: leave it alone.
+
+Exercise ids are the key under which scores are saved, so do not rename the ids of a chapter that has been delivered.

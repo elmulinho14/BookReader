@@ -8,9 +8,15 @@ type Content = Pick<Bundle, 'files' | 'images'>;
 const KEY = 'bookreader:library';
 let content: Content = { files: {}, images: {} };
 
-/** Reads books loaded from files on this device, plus the content/ folder when running from the project. */
+export const storedFiles = (): Content => JSON.parse(localStorage.getItem(KEY) ?? '{"files":{},"images":{}}');
+export function storeFiles(added: Content) {
+  const stored = storedFiles();
+  localStorage.setItem(KEY, JSON.stringify({ files: { ...stored.files, ...added.files }, images: { ...stored.images, ...added.images } }));
+}
+
+/** Reads books saved on this device, plus the content/ folder when running from the project. */
 export async function openLibrary(): Promise<Book[]> {
-  const stored = JSON.parse(localStorage.getItem(KEY) ?? '{"files":{},"images":{}}') as Content;
+  const stored = storedFiles();
   const local: Content = import.meta.env.DEV ? await import('./local-content') : { files: {}, images: {} };
   content = { files: { ...stored.files, ...local.files }, images: { ...stored.images, ...local.images } };
   return buildLibrary(content.files);
@@ -41,11 +47,10 @@ export function parseBundle(text: string): Bundle {
   return b;
 }
 
-/** Adds the books in the file to this device and fills in progress that is missing here. */
+/** Adds the books in the file to this device and merges the progress. */
 export function importBundle(text: string) {
   const b = parseBundle(text);
-  const stored = JSON.parse(localStorage.getItem(KEY) ?? '{"files":{},"images":{}}') as Content;
-  localStorage.setItem(KEY, JSON.stringify({ files: { ...stored.files, ...b.files }, images: { ...stored.images, ...b.images } }));
+  storeFiles(b);
   saveStore(mergeProgress(loadStore(), b.progress ?? {}));
   void navigator.storage?.persist?.();
 }

@@ -4,6 +4,7 @@ import 'chessground/assets/chessground.cburnett.css';
 import './style.css';
 import { type Book, type Chapter, type Exercise, type Position, treeOf } from './content';
 import { figurines, h, paragraphs, plural } from './dom';
+import { NEW_TOKEN_URL, REPO_NAME, connect, disconnect, isConnected, onSync, startSync, state, sync } from './github';
 import { Solving } from './exercise';
 import { chapterProgress, markLessonRead, saveFirst, summarize } from './progress';
 import { type Attempt, newAttempt } from './solve';
@@ -31,6 +32,37 @@ function checkNote(b: Book, p: Position) {
   return h('div.check', {}, h('strong', {}, 'Proveri: '), p.check, src ? h('img', { src, alt: 'Originalni dijagram iz knjige' }) : null);
 }
 
+function syncStatus(): string {
+  if (state.kind === 'busy') return 'Sinhronizujem…';
+  if (state.kind === 'error') return state.message;
+  if (state.kind === 'ok') return `Sinhronizovano u ${state.at.toLocaleTimeString('sr-Latn', { hour: '2-digit', minute: '2-digit' })}.`;
+  return '';
+}
+
+function github() {
+  const status = h('p.sync-status', { 'aria-live': 'polite' }, syncStatus());
+  if (isConnected())
+    return h('section', {}, h('h2', {}, 'GitHub'), status, h('div.actions', {},
+      h('button', { onclick: () => void sync() }, 'Sinhronizuj'),
+      h('button', { onclick: () => { disconnect(); home(); } }, 'Odjavi ovaj uređaj')));
+  const input = h('input', { type: 'password', id: 'token', autocomplete: 'off', placeholder: 'github_pat_…', required: true }) as HTMLInputElement;
+  const button = h('button.primary', { type: 'submit' }, 'Poveži') as HTMLButtonElement;
+  return h('section', {}, h('h2', {}, 'Poveži sa GitHub-om'),
+    h('p', {}, 'Tvoja poglavlja i skor čuvaju se u privatnom repou i isti su na svim uređajima.'),
+    h('ol', {},
+      h('li', {}, h('a', { href: NEW_TOKEN_URL, target: '_blank', rel: 'noreferrer' }, 'Napravi pristupni ključ'), ' na GitHub-u.'),
+      h('li', {}, 'Kod „Repository access“ izaberi „Only select repositories“, pa ', h('b', {}, REPO_NAME), '.'),
+      h('li', {}, 'Kod „Permissions“ proveri da je Contents na „Read and write“, pa klikni „Generate token“.'),
+      h('li', {}, 'Kopiraj ključ i nalepi ga ovde. Ostaje samo u ovom browseru.')),
+    h('form.actions', { onsubmit: async (e: Event) => {
+      e.preventDefault();
+      button.disabled = true;
+      status.textContent = 'Proveravam ključ…';
+      try { await connect(input.value.trim()); } catch (err) { status.textContent = (err as Error).message; }
+      button.disabled = false;
+    } }, h('label', { for: 'token' }, 'Ključ'), input, button), status);
+}
+
 function transfer() {
   const status = h('p', { 'aria-live': 'polite' });
   const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
@@ -45,10 +77,10 @@ function transfer() {
       status.textContent = (e as Error).name === 'QuotaExceededError' ? 'Nema dovoljno mesta u browseru.' : (e as Error).message;
     }
   } });
-  return h('section.transfer', {}, h('h2', {}, 'Prenos između uređaja'),
-    h('div.actions', {}, h('button', { className: books.length ? '' : 'primary', onclick: () => input.click() }, 'Učitaj fajl'),
+  return h('section.transfer', {}, h('h2', {}, 'Prenos fajlom'),
+    h('div.actions', {}, h('button', { onclick: () => input.click() }, 'Učitaj fajl'),
       books.length ? h('button', { onclick: () => exportBundle().catch((e: Error) => { status.textContent = e.message; }) }, 'Sačuvaj fajl') : null, input),
-    status, h('p.muted', {}, 'Fajl sadrži knjige i tvoj napredak. Vežbe koje su ovde već završene ne menjaju se pri učitavanju.'));
+    status, h('p.muted', {}, 'Fajl sadrži knjige i tvoj napredak. Za svaku vežbu važi pokušaj koji je prvi završen.'));
 }
 
 function home() {
@@ -62,7 +94,7 @@ function home() {
       return h('li', {}, h('span.no', {}, String(i + 1)), link(chapterUrl(b, c), title),
         h('span.muted', {}, `${p.lessonRead ? 'lekcija ✓ · ' : ''}vežbe ${s.solved}/${s.total}`),
         h('span.score', {}, s.solved ? `${s.earned}/${s.max}${s.grade ? ` · ${s.grade}` : ''}` : ''));
-    })))) : [h('h1', {}, 'Još nema knjiga'), h('p', {}, 'Na računaru u aplikaciji klikni „Sačuvaj fajl“, prebaci ga na ovaj uređaj i učitaj ga ovde.')]), transfer());
+    })))) : [h('h1', {}, 'Još nema knjiga'), h('p', {}, 'Poveži se sa GitHub-om ili učitaj fajl sa drugog uređaja.')]), github(), transfer());
 }
 
 function chapterPage(b: Book, c: Chapter, onlyMistakes = false) {
@@ -166,4 +198,14 @@ function route() {
 }
 addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 route();
+onSync(async (changed) => {
+  if (changed) books = await openLibrary();
+  // Never redraw under someone who is reading or solving; they get the news on the next page.
+  const reading = /\/(lekcija|vezba)\//.test(location.hash) && app.querySelector('.study');
+  if (reading) return;
+  const status = app.querySelector('.sync-status');
+  if (changed || !status || (state.kind === 'ok' && app.querySelector('#token'))) route();
+  else status.textContent = syncStatus();
+});
+startSync();
 if (import.meta.env.PROD) void navigator.serviceWorker?.register(`${import.meta.env.BASE_URL}sw.js`).catch(console.warn);
