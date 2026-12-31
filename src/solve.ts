@@ -52,12 +52,12 @@ export interface Attempt {
   done: boolean;
   /** When it was finished (ms), to tell which of two devices was first. */
   doneAt?: number;
-  /** What was tried at which step: a wrong move, an equally good one, or help. Missing in attempts from before this was recorded. */
+  /** What was tried at which step: a wrong move, an equally good one, one worth part of the points, or help. Missing in attempts from before this was recorded. */
   tries?: Try[];
   /** Points collected at each step that awards any. Missing in attempts from before this was recorded. */
   awards?: [step: number, points: number][];
 }
-export interface Try { step: number; kind: 'wrong' | 'good' | 'help'; san?: string }
+export interface Try { step: number; kind: 'wrong' | 'good' | 'partial' | 'help'; san?: string }
 
 export const newAttempt = (): Attempt =>
   ({ step: 0, earned: 0, mistakes: 0, helps: 0, cap: null, done: false, tries: [], awards: [] });
@@ -67,7 +67,9 @@ export const note = (a: Attempt, kind: Try['kind'], san?: string): Attempt =>
 
 export const mistake = (a: Attempt, san?: string): Attempt => ({ ...note(a, 'wrong', san), mistakes: a.mistakes + 1 });
 export const help = (a: Attempt): Attempt => ({ ...note(a, 'help'), helps: a.helps + 1 });
-export const partial = (a: Attempt, points: number): Attempt => ({ ...a, cap: Math.min(points, a.cap ?? points) });
+/** A move the author gives part of the points for. Only a first answer sets the limit, so trying another one later costs nothing. */
+export const partial = (a: Attempt, points: number, san?: string): Attempt => ({
+  ...note(a, 'partial', san), cap: a.tries?.some((t) => t.step === a.step) ? a.cap : Math.min(points, a.cap ?? points) });
 
 /** The solver's moves an award stands for: those leading to it, from the previous award on the same line. */
 function movesFor(award: Node): Node[] {
@@ -81,10 +83,10 @@ function movesFor(award: Node): Node[] {
   return out;
 }
 
-/** The first answer at a step decides, as on paper: after an equally good move, a later mistake there costs nothing. */
+/** The first answer at a step decides, as on paper: after an equally good move or one worth part of the points, a later mistake there costs nothing. */
 function missed(a: Attempt, steps: Step[], node: Node): boolean {
   const answer = a.tries?.find((t) => steps[t.step].node === node && steps[t.step].kind === 'find');
-  return !!answer && answer.kind !== 'good';
+  return answer?.kind === 'wrong' || answer?.kind === 'help';
 }
 
 /** Completes the current step, collecting the points awarded there. */

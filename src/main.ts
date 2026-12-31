@@ -167,9 +167,10 @@ function scoring(e: Exercise, a: Attempt, study: Study, root: Node) {
   const partials: Node[] = [];
   const collect = (n: Node) => n.children.forEach((m) => { if (m.partial) partials.push(m); collect(m); });
   collect(root);
+  const verdict = { good: 'dobar potez, nije greška', partial: 'autor za njega daje deo poena', wrong: 'greška' };
   const at = (step: number) => figurines(moveLabel(steps[step].node, true));
   const tries = (a.tries ?? []).map((t) => h('li', {}, `Na mestu poteza ${at(t.step)}: `,
-    t.kind === 'help' ? 'pomoć ili preskočeno' : `${figurines(t.san ?? '')} ${t.kind === 'good' ? '– dobar potez, nije greška' : '– greška'}`));
+    t.kind === 'help' ? 'pomoć ili preskočeno' : `${figurines(t.san ?? '')} – ${verdict[t.kind]}`));
   return h('details.scoring', { open: a.earned < e.stars }, h('summary', {}, 'Bodovanje'),
     h('ul', {}, ...awards(steps).map(({ step, node, moves }) => {
       const got = a.awards?.find(([s]) => s === step)?.[1];

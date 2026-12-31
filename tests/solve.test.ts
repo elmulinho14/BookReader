@@ -88,6 +88,15 @@ describe('scoring', () => {
     const a = run(partial(run(newAttempt(), steps, 2), 1), steps, steps.length - 2);
     expect(a).toMatchObject({ earned: 2, mistakes: 0 });
   });
+  it('a first answer worth part of the points keeps them, whatever is tried next', () => {
+    const own = compile(parseTree(START, '1.d4 {[%pts 3]} (1.e4 {[%partial 2]}) (1.Nf3 {[%partial 1]}) 1...d5 2.c4'));
+    const finish = (a: Attempt) => run(a, own, own.length).earned;
+    const e4 = partial(newAttempt(), 2, 'e4');
+    expect(finish(mistake(e4, 'h3'))).toBe(2);
+    expect(finish(help(e4))).toBe(2);
+    expect(finish(partial(e4, 1, 'Nf3'))).toBe(2);
+    expect(finish(partial(mistake(newAttempt(), 'h3'), 2, 'e4'))).toBe(0);
+  });
   it('partial credit limits everything that is left, not just one award', () => {
     expect(run(partial(newAttempt(), 1), steps, steps.length).earned).toBe(1);
     expect(run(partial(newAttempt(), 3), steps, steps.length).earned).toBe(3);

@@ -141,7 +141,7 @@ export class Solving {
 
     if (inBook?.partial) {
       const equal = inBook.partial >= maxPoints(this.steps.slice(this.attempt.step));
-      this.update(partial(this.attempt, inBook.partial));
+      this.update(partial(this.attempt, inBook.partial, played.san));
       this.say('info', `${name}: ${figurines(authorNote(inBook))} ${equal ? 'Nađi i drugo rešenje.' : 'Nađi jači potez.'}`);
       await wait(900);
       if (this.alive) this.ask(true);
