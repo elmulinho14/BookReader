@@ -97,9 +97,18 @@ export class Solving {
     return this.next();
   }
 
+  /** What to do now, naming the reply on the board so a sideline is not taken for the mainline. */
+  private task(): (string | HTMLElement)[] {
+    const { node, branch } = this.steps[this.attempt.step - 1] ?? {};
+    if (!node) return ['Nađi najbolji potez.'];
+    const line = !branch ? '' : branch.index < branch.total ? 'Sporedna varijanta: ' : 'Sada glavni odgovor: ';
+    return [line, 'protivnik je odigrao ', h('b', {}, figurines(moveLabel(node, true))), '. Nađi nastavak.']
+      .filter(Boolean).map((x, i) => (i === 0 && typeof x === 'string' ? x[0].toUpperCase() + x.slice(1) : x));
+  }
+
   private ask(keepMessage = false) {
     this.show(true);
-    if (!keepMessage) this.say('info', this.attempt.step ? 'Protivnik je odigrao. Nađi nastavak.' : 'Nađi najbolji potez.');
+    if (!keepMessage) this.say('info', ...this.task());
     this.actions.replaceChildren(
       ...(this.hintLevel < 2 ? [h('button', { onclick: () => this.hint() }, this.hintLevel ? 'Pokaži potez' : 'Pomoć')] : []),
       ...(this.attempt.step ? [h('button', { onclick: () => { this.update(skipVariation(this.attempt, this.steps)); void this.next(); } }, 'Preskoči ostatak varijante')] : []));

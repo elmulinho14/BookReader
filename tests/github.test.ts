@@ -87,3 +87,12 @@ it('does not keep a key that does not work, and forgets the key on disconnect', 
   phone.use(phone.github.disconnect);
   expect([...phone.data.values()].join()).not.toContain('good');
 });
+
+it('takes over a corrected score for the same attempt', async () => {
+  const phone = await device();
+  phone.save(one('1-1', done(0, 100)));
+  remote.progress = JSON.stringify(one('1-1', done(2, 100)));
+  await phone.use(() => phone.github.connect('good'));
+  expect(phone.store().b[1].exercises['1-1'].earned).toBe(2);
+  expect(JSON.parse(remote.progress).b[1].exercises['1-1'].earned).toBe(2);
+});
