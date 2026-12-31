@@ -4,16 +4,18 @@ import { type Node, turnOf } from './tree';
  * One beat of solving an exercise:
  * - find:  the reader must play `node`
  * - reply: the opponent plays `node`
- * - back:  a sideline is finished and the board returns to `node`
+ * - back:  a variation is finished and the board returns to `node`
  */
 export interface Step {
   kind: 'find' | 'reply' | 'back';
   node: Node;
   /** Which of the opponent's replies this is, when there are several to solve. */
-  branch?: { index: number; total: number };
+  branch?: { index: number; total: number; main: boolean };
 }
 
-/** Flattens the solution into steps, solving every opponent sideline before the mainline continues. */
+const hasPoints = (n: Node): boolean => n.points > 0 || n.children.some(hasPoints);
+
+/** Flattens the solution into steps. At each branching point every reply is solved in turn, the important ones first. */
 export function compile(root: Node): Step[] {
   const solver = turnOf(root.fen);
   const steps: Step[] = [];
@@ -26,15 +28,15 @@ export function compile(root: Node): Step[] {
       return;
     }
     // A reply the author leaves without an answer has nothing to find; it only shows up in the review.
-    const sidelines = others.filter((n) => n.children.length > 0);
-    const total = sidelines.length + 1;
-    sidelines.forEach((node, i) => {
-      steps.push({ kind: 'reply', node, branch: { index: i + 1, total } });
+    const replies = [main, ...others.filter((n) => n.children.length > 0)];
+    // Lines with points come first, and otherwise the mainline: the combination is what the exercise is about.
+    replies.sort((a, b) => Number(hasPoints(b)) - Number(hasPoints(a)));
+    const total = replies.length;
+    replies.forEach((node, i) => {
+      if (i) steps.push({ kind: 'back', node: at });
+      steps.push({ kind: 'reply', node, ...(total > 1 && { branch: { index: i + 1, total, main: node === main } }) });
       visit(node);
-      steps.push({ kind: 'back', node: at });
     });
-    steps.push({ kind: 'reply', node: main, ...(total > 1 && { branch: { index: total, total } }) });
-    visit(main);
   };
   visit(root);
   return steps;

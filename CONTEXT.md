@@ -39,8 +39,8 @@ _Avoid_: Player, user
 **Opponent** (protivnik):
 The other side in an exercise, whose replies are played for the reader.
 
-**Sidelines-first order**:
-The order of solving in which, at every opponent branching point, all sidelines are completed before the mainline continues.
+**Points-first order**:
+The order of solving in which, at every opponent branching point, replies whose lines carry an award come first, then the mainline, then the remaining sidelines. Each line is completed before the next one starts.
 
 **Try** (probni potez):
 A solver's move the author mentions but does not accept as the solution.

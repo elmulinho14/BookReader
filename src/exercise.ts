@@ -101,7 +101,7 @@ export class Solving {
   private task(): (string | HTMLElement)[] {
     const { node, branch } = this.steps[this.attempt.step - 1] ?? {};
     if (!node) return ['Nađi najbolji potez.'];
-    const line = !branch ? '' : branch.index < branch.total ? 'Sporedna varijanta: ' : 'Sada glavni odgovor: ';
+    const line = !branch ? '' : branch.main ? 'Glavna varijanta: ' : 'Sporedna varijanta: ';
     return [line, 'protivnik je odigrao ', h('b', {}, figurines(moveLabel(node, true))), '. Nađi nastavak.']
       .filter(Boolean).map((x, i) => (i === 0 && typeof x === 'string' ? x[0].toUpperCase() + x.slice(1) : x));
   }

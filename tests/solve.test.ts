@@ -33,12 +33,17 @@ describe('parseTree', () => {
 });
 
 describe('compile', () => {
-  it('solves sidelines before the mainline, at every depth', () => {
+  it('solves the mainline before the sidelines, at every depth', () => {
     expect(show('1.e4 e5 (1...c5 2.Nf3 d6 (2...e6 3.d4) 3.d4) (1...e6 2.d4) 2.Nf3')).toEqual([
       'find:e4',
-      'reply:c5(1/3)', 'find:Nf3', 'reply:e6(1/2)', 'find:d4', 'back:Nf3', 'reply:d6(2/2)', 'find:d4', 'back:e4',
-      'reply:e6(2/3)', 'find:d4', 'back:e4',
-      'reply:e5(3/3)', 'find:Nf3',
+      'reply:e5(1/3)', 'find:Nf3', 'back:e4',
+      'reply:c5(2/3)', 'find:Nf3', 'reply:d6(1/2)', 'find:d4', 'back:Nf3', 'reply:e6(2/2)', 'find:d4', 'back:e4',
+      'reply:e6(3/3)', 'find:d4',
+    ]);
+  });
+  it('puts a sideline with points before a mainline without them', () => {
+    expect(show('1.e4 e5 (1...c5 2.Nf3) (1...e6 2.d4 {[%pts 1]}) 2.Nf3')).toEqual([
+      'find:e4', 'reply:e6(1/3)', 'find:d4', 'back:e4', 'reply:e5(2/3)', 'find:Nf3', 'back:e4', 'reply:c5(3/3)', 'find:Nf3',
     ]);
   });
   it('ignores solver alternatives and unanswered replies', () => {
@@ -54,7 +59,7 @@ describe('scoring', () => {
     expect(maxPoints(steps)).toBe(3);
   });
   it('a mistake in a sideline without points costs nothing', () => {
-    const a = run(mistake(run(newAttempt(), steps, 2)), steps, steps.length - 2);
+    const a = run(mistake(run(newAttempt(), steps, 7)), steps, steps.length - 7);
     expect(a).toMatchObject({ earned: 3, mistakes: 1, done: true });
   });
   it('a mistake costs the award its line leads to, and no other', () => {
@@ -76,16 +81,17 @@ describe('scoring', () => {
     expect(run(mistake(run(newAttempt(), steps, 6)), steps, steps.length - 6).earned).toBe(3);
   });
   it('partial credit caps the next award', () => {
-    const a = run(partial(run(newAttempt(), steps, 5), 1), steps, steps.length - 5);
+    const a = run(partial(run(newAttempt(), steps, 2), 1), steps, steps.length - 2);
     expect(a).toMatchObject({ earned: 2, mistakes: 0 });
   });
   it('partial credit limits everything that is left, not just one award', () => {
     expect(run(partial(newAttempt(), 1), steps, steps.length).earned).toBe(1);
     expect(run(partial(newAttempt(), 3), steps, steps.length).earned).toBe(3);
   });
-  it('skipping a sideline stops at the return and forfeits only points inside it', () => {
+  it('skipping stops at the return and forfeits only the points inside that line', () => {
     const a = skipVariation(run(newAttempt(), steps, 2), steps);
     expect(steps[a.step].kind).toBe('back');
-    expect(run(a, steps, steps.length - a.step).earned).toBe(3);
+    expect(run(a, steps, steps.length - a.step).earned).toBe(1);
+    expect(skipVariation(run(newAttempt(), steps, 7), steps)).toMatchObject({ earned: 3, done: true });
   });
 });

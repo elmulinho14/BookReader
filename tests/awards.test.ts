@@ -15,6 +15,6 @@ it('records tries and what each award brought', () => {
   while (!a.done) a = advance(a, steps);
   expect(a.awards!.map(([, p]) => p)).toEqual([1, 0]);
   expect(a.awards!.map(([s]) => s)).toEqual(awards(steps).map((x) => x.step));
-  expect(a.tries).toEqual([{ step: 5, kind: 'wrong', san: 'Kd2' }]);
+  expect(a.tries).toEqual([{ step: 2, kind: 'wrong', san: 'Kd2' }]);
   expect(a.earned).toBeLessThan(maxPoints(steps));
 });
