@@ -64,16 +64,18 @@ export class Study {
     const engineButton = button('Stockfish', 'Uključi ili isključi analizu', () => {
       this.engineOn = !this.engineOn;
       engineButton.classList.toggle('on', this.engineOn);
+      this.lines.classList.toggle('on', this.engineOn);
       this.analyse();
+      this.follow();
     });
-    this.boardEl = h('div.board-col', {}, this.board.el, this.banner,
+    this.boardEl = h('div.board-col', {}, this.board.el,
       h('div.toolbar', {},
         button('⏮', 'Početak (↑)', () => this.first()), button('◀', 'Nazad (←)', () => this.prev()),
         button('▶', 'Napred (→)', () => this.next()), button('⏭', 'Kraj (↓)', () => this.last()),
         button('⇅', 'Okreni tablu (f)', () => this.board.flip()), engineButton,
         button('FEN', 'Kopiraj poziciju', copy(() => this.fen)),
         button('PGN', 'Kopiraj varijante', copy(() => (this.hidden ? toPgn({ ...this.root, children: [], after: '' }) : toPgn(this.root))))),
-      this.lines);
+      this.banner, this.lines);
     addEventListener('keydown', this.onKey);
     this.render();
   }
@@ -116,8 +118,20 @@ export class Study {
         h('button', { onclick: () => this.goto(this.current) }, this.hidden ? 'Vrati poziciju' : 'Nazad na liniju')]
       : []));
     this.movesEl.replaceChildren(...(this.hidden ? [] : [renderMoves(this.root, this.explore.length ? null : this.current, (n) => this.goto(n))]));
-    this.movesEl.querySelector('.current')?.scrollIntoView({ block: 'nearest' });
+    this.follow();
     this.analyse();
+  }
+
+  /** Keeps the current move in sight. The board stays where it is: on phones only the text next to it scrolls. */
+  private follow() {
+    const target = this.movesEl.querySelector('.current') ?? this.movesEl.firstElementChild;
+    const panel = this.movesEl.closest('.panel');
+    if (!target || !panel) return;
+    if (getComputedStyle(panel).overflowY !== 'auto') { target.scrollIntoView({ block: 'nearest' }); return; }
+    const box = panel.getBoundingClientRect();
+    const y = target.getBoundingClientRect().top - box.top;
+    // Leave room below the move for the author's remark.
+    if (y < 0 || y > box.height * 0.65) panel.scrollTop += y - box.height * 0.2;
   }
 
   private async analyse() {
