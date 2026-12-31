@@ -37,13 +37,6 @@ export class Drill {
     this.panelEl.replaceChildren(this.heading, ...content.filter((x) => x != null));
     this.panelEl.scrollTop = 0;
   }
-  /** What the reader may see at this level while thinking. */
-  private view(tapping = false) {
-    if (this.level === 1) this.board.show(lineOf(this.e).start);
-    else if (this.level === 2 || tapping) this.board.show({});
-    else this.board.hide();
-  }
-
   private memorize() {
     this.board.show(lineOf(this.e).start);
     this.panel(h('p', {}, 'Zapamti poziciju. Kad si spreman, figure nestaju i dobijaš poteze.'),
@@ -51,7 +44,9 @@ export class Drill {
   }
 
   private follow() {
-    this.view();
+    if (this.level === 1) this.board.show(lineOf(this.e).start);
+    else if (this.level === 2) this.board.show({});
+    else this.board.hide();
     this.since = performance.now();
     const pause = () => { this.spent += performance.now() - this.since; };
     const { nodes } = lineOf(this.e);
@@ -60,6 +55,7 @@ export class Drill {
       h('p', {}, figurines(this.e.before)),
       h('p.line-to-follow', {}, figurines(lineText(this.e.fen, nodes.map((n) => n.uci)))),
       h('p', {}, 'Odigraj poteze u glavi. Koliko jasno vidiš završnu poziciju?'),
+      this.level === 1 ? h('p.muted', {}, 'Kad izabereš, figure nestaju i odgovaraš uz praznu tablu.') : null,
       h('div.choices', {}, rate(1, 'Jasno vidim sve'), rate(2, 'Vidim većinu'), rate(3, 'Ne vidim promene')),
       this.level > 1 ? h('p', {}, h('button.link', { onclick: () => { pause(); this.peeks++; this.memorize(); } }, 'Pogledaj poziciju ponovo'), h('small', {}, ' Računa se kao pomoć.')) : null);
   }
@@ -67,7 +63,9 @@ export class Drill {
   private ask(i: number) {
     const q = this.asked[i];
     if (!q) { this.rebuild(); return; }
-    this.view(q.kind === 'find');
+    // The answers come from the picture in the head on every level, so the pieces are gone by now.
+    if (this.level === 3 && q.kind !== 'find') this.board.hide();
+    else this.board.show({});
     this.board.onTap = () => {};
     const answer = (a: Answer) => { this.given.push({ question: q, answer: a, right: isRight(q, a) }); this.ask(i + 1); };
     const title = [h('p.muted', {}, `Pitanje ${i + 1} od ${this.asked.length}`), h('h3', {}, questionText(q))];
@@ -85,7 +83,7 @@ export class Drill {
       };
       this.board.onTap = (s) => { if (!tapped.delete(s)) tapped.add(s); update(); };
       update();
-      this.panel(...title, this.level === 1 ? h('p.muted', {}, 'Misli na završnu poziciju, ne na onu koju gledaš.') : null, done);
+      this.panel(...title, done);
     }
   }
 

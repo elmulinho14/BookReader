@@ -110,7 +110,7 @@ export function questions(e: VisualExercise, level: Level, random: Random = Math
 
   const mixed = shuffle(touched, random);
   const first = mixed[0];
-  // With the position in view only what changed is worth asking about; without it, what stayed is just as hard.
+  // Whoever followed the moves with the position in view is asked only about what changed; otherwise what stayed is just as hard.
   const still = shuffle(Object.keys(start) as Square[], random).find((s) => !touched.includes(s));
   const second = (level > 1 && still) || mixed.find((s) => s !== first && !final[s] !== !final[first]) || mixed[1];
 
