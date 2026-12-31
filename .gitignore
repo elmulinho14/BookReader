@@ -1,0 +1,7 @@
+node_modules/
+dist/
+public/engine/
+# Book material is copyrighted: it stays on this machine only.
+books/
+content/
+.DS_Store
