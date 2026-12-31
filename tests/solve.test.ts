@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, compile, help, maxPoints, mistake, newAttempt, partial, skipVariation, type Attempt } from '../src/solve';
+import { advance, compile, help, maxPoints, mistake, newAttempt, note, partial, skipVariation, type Attempt } from '../src/solve';
 import { parseTree, toPgn, walk } from '../src/tree';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -53,9 +53,23 @@ describe('scoring', () => {
     expect(a).toMatchObject({ earned: 3, done: true });
     expect(maxPoints(steps)).toBe(3);
   });
-  it('a mistake in a sideline costs the next award only', () => {
+  it('a mistake in a sideline without points costs nothing', () => {
     const a = run(mistake(run(newAttempt(), steps, 2)), steps, steps.length - 2);
-    expect(a).toMatchObject({ earned: 1, mistakes: 1, done: true });
+    expect(a).toMatchObject({ earned: 3, mistakes: 1, done: true });
+  });
+  it('a mistake costs the award its line leads to, and no other', () => {
+    const own = compile(parseTree(START, '1.e4 e5 (1...c5 2.Nf3 {[%pts 1]}) 2.Nf3 Nc6 3.Bb5 {[%pts 2]}'));
+    const at = (san: string, ply: number) => own.findIndex((s) => s.kind === 'find' && s.node.san === san && s.node.parent!.san === ['', 'c5', 'e5', 'Nc6'][ply]);
+    const wrongAt = (i: number) => run(mistake(run(newAttempt(), own, i), 'h3'), own, own.length - i).earned;
+    expect(wrongAt(at('Nf3', 1))).toBe(2);
+    expect(wrongAt(at('Nf3', 2))).toBe(1);
+    expect(wrongAt(at('Bb5', 3))).toBe(1);
+    expect(wrongAt(0)).toBe(0);
+  });
+  it('the first answer decides: a mistake after an equally good move costs nothing', () => {
+    const good = note(newAttempt(), 'good', 'd4');
+    expect(run(mistake(good, 'h3'), steps, steps.length).earned).toBe(3);
+    expect(run(note(mistake(newAttempt(), 'h3'), 'good', 'd4'), steps, steps.length).earned).toBe(2);
   });
   it('help costs the award; mistakes after the last award cost nothing', () => {
     expect(run(help(newAttempt()), steps, steps.length).earned).toBe(2);
@@ -69,9 +83,9 @@ describe('scoring', () => {
     expect(run(partial(newAttempt(), 1), steps, steps.length).earned).toBe(1);
     expect(run(partial(newAttempt(), 3), steps, steps.length).earned).toBe(3);
   });
-  it('skipping a sideline stops at the return and forfeits its section', () => {
+  it('skipping a sideline stops at the return and forfeits only points inside it', () => {
     const a = skipVariation(run(newAttempt(), steps, 2), steps);
     expect(steps[a.step].kind).toBe('back');
-    expect(run(a, steps, steps.length - a.step).earned).toBe(1);
+    expect(run(a, steps, steps.length - a.step).earned).toBe(3);
   });
 });

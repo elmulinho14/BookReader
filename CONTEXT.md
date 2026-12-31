@@ -48,7 +48,7 @@ A solver's move the author mentions but does not accept as the solution.
 ### Scoring
 
 **Award** (poeni):
-Points the author attaches to a place in the solution, earned when every solver's move since the previous award was found without a mistake or help.
+Points the author attaches to a move in the solution, earned when every solver's move leading to it, since the previous award on the same line, was found without a mistake or help. Sidelines the author gives no points for cost nothing. The first answer to a move decides, so an equally good move keeps the points even if a mistake follows it.
 
 **First attempt** (prvi pokušaj):
 The only attempt at an exercise that counts towards the chapter score. Later attempts are practice.

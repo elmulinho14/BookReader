@@ -164,10 +164,10 @@ function scoring(e: Exercise, a: Attempt, study: Study, root: Node) {
   const tries = (a.tries ?? []).map((t) => h('li', {}, `Na mestu poteza ${at(t.step)}: `,
     t.kind === 'help' ? 'pomoć ili preskočeno' : `${figurines(t.san ?? '')} ${t.kind === 'good' ? '– dobar potez, nije greška' : '– greška'}`));
   return h('details.scoring', { open: a.earned < e.stars }, h('summary', {}, 'Bodovanje'),
-    h('ul', {}, ...awards(steps).map(({ step, node, moves, sidelines }) => {
+    h('ul', {}, ...awards(steps).map(({ step, node, moves }) => {
       const got = a.awards?.find(([s]) => s === step)?.[1];
       return h('li', {}, show(node), ` – ${points(node.points)}`, got === undefined ? '' : `, ti: ${got}`,
-        h('small', {}, `Bez greške i pomoći u ${plural(moves, 'potezu', 'poteza', 'poteza')}${moves > 1 ? ' zaredom' : ''}${sidelines ? ', računajući i sporedne varijante' : ''}.`));
+        h('small', {}, `${moves > 1 ? `Treba naći ${plural(moves, 'potez', 'poteza', 'poteza')} u ovoj liniji` : 'Treba naći ovaj potez'} bez greške i pomoći.`));
     }), ...partials.map((n) => h('li', {}, show(n), ` – najviše ${points(n.partial)} za celu vežbu`))),
     tries.length ? h('div', {}, h('b', {}, 'Tvoj pokušaj'), h('ul', {}, ...tries)) : null);
 }

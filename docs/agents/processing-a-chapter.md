@@ -17,7 +17,7 @@ The user solves the exercises: do not reveal solutions in chat.
 PGN with nested variations. Write `+` and `#` where the book has them; the parser rejects wrong ones. Evaluations (`+-`, `=`) are separate tokens.
 
 - `{comment}` after a move belongs to that move. Straight after `(`, it introduces the variation.
-- `{[%pts 2]}` marks where the author awards points. It must sit on a move that gets played while solving.
+- `{[%pts 2]}` marks where the author awards points. It must sit on a move that gets played while solving. The points stand for the moves leading to it, so place it exactly where the book prints it; sidelines without points of their own never cost any.
 - `{[%partial 1]}` marks a weaker solver move the author still gives points for: the number is the most the rest of the exercise can then be worth. For an equally good alternative, use the full remaining points.
 - An alternative for the **opponent** is a sideline the reader must solve, if it contains a reply. An alternative for the **solver** is a refuted try, shown only when played and in the review.
 - A comment on an opponent's move is visible before the reader answers it: keep spoilers out.

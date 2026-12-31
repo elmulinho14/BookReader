@@ -45,14 +45,12 @@ export interface Attempt {
   earned: number;
   mistakes: number;
   helps: number;
-  /** No mistake or help since the last award. */
-  clean: boolean;
   /** Points still available after a move the author gives only partial points for. */
   cap: number | null;
   done: boolean;
   /** When it was finished (ms), to tell which of two devices was first. */
   doneAt?: number;
-  /** What was tried at which step, for the review: a wrong move, an equally good one, or help. */
+  /** What was tried at which step: a wrong move, an equally good one, or help. Missing in attempts from before this was recorded. */
   tries?: Try[];
   /** Points collected at each step that awards any. Missing in attempts from before this was recorded. */
   awards?: [step: number, points: number][];
@@ -60,22 +58,40 @@ export interface Attempt {
 export interface Try { step: number; kind: 'wrong' | 'good' | 'help'; san?: string }
 
 export const newAttempt = (): Attempt =>
-  ({ step: 0, earned: 0, mistakes: 0, helps: 0, clean: true, cap: null, done: false, tries: [], awards: [] });
+  ({ step: 0, earned: 0, mistakes: 0, helps: 0, cap: null, done: false, tries: [], awards: [] });
 
 export const note = (a: Attempt, kind: Try['kind'], san?: string): Attempt =>
-  ({ ...a, ...(a.tries && { tries: [...a.tries, { step: a.step, kind, ...(san && { san }) }] }) });
+  ({ ...a, tries: [...(a.tries ?? []), { step: a.step, kind, ...(san && { san }) }] });
 
-export const mistake = (a: Attempt, san?: string): Attempt => ({ ...note(a, 'wrong', san), mistakes: a.mistakes + 1, clean: false });
-export const help = (a: Attempt): Attempt => ({ ...note(a, 'help'), helps: a.helps + 1, clean: false });
+export const mistake = (a: Attempt, san?: string): Attempt => ({ ...note(a, 'wrong', san), mistakes: a.mistakes + 1 });
+export const help = (a: Attempt): Attempt => ({ ...note(a, 'help'), helps: a.helps + 1 });
 export const partial = (a: Attempt, points: number): Attempt => ({ ...a, cap: Math.min(points, a.cap ?? points) });
+
+/** The solver's moves an award stands for: those leading to it, from the previous award on the same line. */
+function movesFor(award: Node): Node[] {
+  const out: Node[] = [];
+  let root = award;
+  while (root.parent) root = root.parent;
+  for (let n = award; n.parent; n = n.parent) {
+    if (n !== award && n.points) break;
+    if (n.color === turnOf(root.fen)) out.push(n);
+  }
+  return out;
+}
+
+/** The first answer at a step decides, as on paper: after an equally good move, a later mistake there costs nothing. */
+function missed(a: Attempt, steps: Step[], node: Node): boolean {
+  const answer = a.tries?.find((t) => steps[t.step].node === node && steps[t.step].kind === 'find');
+  return !!answer && answer.kind !== 'good';
+}
 
 /** Completes the current step, collecting the points awarded there. */
 export function advance(a: Attempt, steps: Step[]): Attempt {
   const { kind, node } = steps[a.step];
   const next = { ...a, step: a.step + 1, done: a.step + 1 >= steps.length };
   if (kind === 'back' || !node.points) return next;
-  const award = a.clean ? Math.min(node.points, a.cap ?? node.points) : 0;
-  return { ...next, earned: a.earned + award, clean: true, cap: a.cap === null ? null : a.cap - award,
+  const award = movesFor(node).some((n) => missed(a, steps, n)) ? 0 : Math.min(node.points, a.cap ?? node.points);
+  return { ...next, earned: a.earned + award, cap: a.cap === null ? null : a.cap - award,
     ...(a.awards && { awards: [...a.awards, [a.step, award]] }) };
 }
 
@@ -97,18 +113,7 @@ export interface Award {
   node: Node;
   /** How many moves have to be found without a mistake or help for these points. */
   moves: number;
-  /** Whether some of those moves are in sidelines that do not lead to the award. */
-  sidelines: boolean;
 }
 /** Where the points are, in the order they come up while solving. */
-export function awards(steps: Step[]): Award[] {
-  const out: Award[] = [];
-  let moves = 0;
-  let sidelines = false;
-  steps.forEach(({ kind, node }, step) => {
-    if (kind === 'find') moves++;
-    if (kind === 'back' && moves) sidelines = true;
-    if (kind !== 'back' && node.points) { out.push({ step, node, moves, sidelines }); moves = 0; sidelines = false; }
-  });
-  return out;
-}
+export const awards = (steps: Step[]): Award[] => steps.flatMap(({ kind, node }, step) =>
+  kind !== 'back' && node.points ? [{ step, node, moves: movesFor(node).length }] : []);
