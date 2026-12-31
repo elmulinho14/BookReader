@@ -19,9 +19,11 @@ PGN with nested variations. Write `+` and `#` where the book has them; the parse
 - `{comment}` after a move belongs to that move. Straight after `(`, it introduces the variation.
 - `{[%pts 2]}` marks where the author awards points. It must sit on a move that gets played while solving. The points stand for the moves leading to it, so place it exactly where the book prints it; sidelines without points of their own never cost any.
 - `{[%partial 1]}` marks a weaker solver move the author still gives points for: the number is the most the rest of the exercise can then be worth. For an equally good alternative, use the full remaining points.
+- `{[%good]}` marks a solver alternative the author also calls good where no points hang on it. The reader is told so and asked for the main move; without it the alternative counts as a mistake.
 - An alternative for the **opponent** is a sideline the reader must solve, if it contains a reply. An alternative for the **solver** is a refuted try, shown only when played and in the review.
 - A comment on an opponent's move is visible before the reader answers it: keep spoilers out.
 - Lines given only in words stay comments.
+- The game moves leading to an exercise go in a comment before the first move, which shows only in the review. A lesson diagram without moves needs `text`. The author's closing words go in `outro`.
 - When the lesson gives moves before a diagram, add an entry from the starting position whose `id` starts with a letter (see chapter 2), then the diagram itself.
 
 ## Delivering the chapter

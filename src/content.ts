@@ -22,6 +22,8 @@ export interface Chapter {
   title: string;
   intro: string;
   lesson: Position[];
+  /** The author's closing words, shown after the last diagram. */
+  outro?: string;
   exercises: Exercise[];
   scoring: { max: number; grades: Grade[]; below: string };
 }

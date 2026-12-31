@@ -39,7 +39,7 @@ function evaluate(engine: Engine, fen: string, moves: string[]): Promise<Map<str
 async function checkPosition(where: string, dir: string, p: Position) {
   try {
     const tree = treeOf(p);
-    if (!tree.children.length) problem(where, 'nema poteza');
+    if (!tree.children.length && !p.text) problem(where, 'nema ni poteza ni teksta');
     if (p.check) console.log(`PROVERI ${where}: ${p.check}`);
     if (p.image && !existsSync(join(dir, p.image))) problem(where, `nema slike ${p.image}`);
     return tree;

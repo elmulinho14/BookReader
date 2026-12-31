@@ -18,6 +18,8 @@ export interface Node {
   points: number;
   /** On a weaker solver move the author still rewards: the most the rest of the exercise can then be worth. */
   partial: number;
+  /** Set on a solver's alternative that the author calls good as well. */
+  good: boolean;
   parent: Node | null;
   children: Node[];
 }
@@ -30,7 +32,7 @@ export function parseTree(fen: string, movetext: string): Node {
   let nextId = 0;
   const blank = (): Node => ({
     id: nextId++, san: '', uci: '', color: 'w', moveNo: 0, fen, glyph: '', evaluation: '',
-    before: '', after: '', points: 0, partial: 0, parent: null, children: [],
+    before: '', after: '', points: 0, partial: 0, good: false, parent: null, children: [],
   });
   new Chess(fen); // validates the position
   const root = blank();
@@ -57,6 +59,7 @@ export function parseTree(fen: string, movetext: string): Node {
           else target.partial = Number(n);
           return '';
         })
+        .replace('[%good]', () => { target.good = true; return ''; })
         .replace(/\s+/g, ' ').trim();
       if (!text) continue;
       if (fresh) pendingBefore = text;

@@ -131,8 +131,9 @@ function lesson(b: Book, c: Chapter, n: number) {
   const last = n === c.lesson.length;
   const always = localStorage.getItem(ALWAYS) === '1';
   // Opening moves that only lead up to a diagram are not a problem to think about.
-  const open = always || !/^\d/.test(p.id);
-  const study = own(new Study(treeOf(p), !open));
+  const root = treeOf(p);
+  const open = always || !/^\d/.test(p.id) || !root.children.length;
+  const study = own(new Study(root, !open));
   const reveal = h('button.primary', { onclick: () => { reveal.remove(); study.reveal(); } }, 'Prikaži poteze');
   const section = p.title ?? c.lesson.slice(0, n).findLast((x) => x.title)?.title ?? '';
   page([link('#/', 'BookReader'), link(chapterUrl(b, c), `${c.number}. ${c.title}`), `Lekcija ${n}/${c.lesson.length}`],
@@ -144,6 +145,7 @@ function lesson(b: Book, c: Chapter, n: number) {
       heading(p), checkNote(b, p),
       open ? null : h('p.muted', {}, 'Prvo sam razmisli o poziciji. Autor savetuje bar 5 minuta.'),
       open ? null : reveal, study.movesEl,
+      ...(last && c.outro ? [h('div.outro', {}, ...paragraphs(c.outro))] : []),
       h('div.pager', {},
         n > 1 ? link(`${url}/${n - 1}`, '← Prethodni') : h('span'),
         last ? h('button.primary', { onclick: () => { markLessonRead(b.id, c.number); location.hash = chapterUrl(b, c); } }, 'Završi lekciju')

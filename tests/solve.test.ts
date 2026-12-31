@@ -20,6 +20,10 @@ describe('parseTree', () => {
     expect(e4.children[1].children.map((n) => n.san)).toEqual(['Nf3', 'c3']);
     expect(e4.children[0].children[0]).toMatchObject({ points: 2, after: 'good', evaluation: '+-' });
   });
+  it('reads the mark for alternatives the author also likes', () => {
+    const [e4, d4] = parseTree(START, '1.e4 ({Also} 1.d4 {[%good] fine})').children;
+    expect([e4.good, d4.good, d4.after]).toEqual([false, true, 'fine']);
+  });
   it('rejects illegal moves and false check signs', () => {
     expect(() => parseTree(START, '1.e5')).toThrow(/Illegal/);
     expect(() => parseTree(START, '1.e4+')).toThrow(/should be e4/);

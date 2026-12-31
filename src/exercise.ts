@@ -147,13 +147,13 @@ export class Solving {
       if (this.alive) this.ask(true);
       return;
     }
-    if (!inBook) {
+    if (!inBook || inBook.good) {
       this.say('info', `${name}… proveravam.`);
-      const good = await asGoodAsBook(from, node.uci, uci).catch(() => false);
+      const good = inBook?.good || await asGoodAsBook(from, node.uci, uci).catch(() => false);
       if (!this.alive) return;
       if (good) {
         this.update(noteTry(this.attempt, 'good', played.san));
-        this.say('info', `${name} je dobar potez, ali autor traži drugi. Ovo se ne računa kao greška.`);
+        this.say('info', `${name} je dobar potez, ali autor traži drugi. ${inBook ? figurines(authorNote(inBook)) : ''} Ovo se ne računa kao greška.`);
         await wait(700);
         if (this.alive) this.ask(true);
         return;
