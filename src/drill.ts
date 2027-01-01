@@ -13,6 +13,10 @@ export function questionText(q: Question): string {
   return `Dodirni polja na kojima vidiš ${pieceName(q.piece)}.`;
 }
 
+/** On the first level the reader chooses whether the starting position stays in view during the questions. */
+const KEEP_KEY = 'bookreader:keep-pieces';
+const keepPieces = () => localStorage.getItem(KEEP_KEY) === 'yes';
+
 /** One visualization exercise from the diagram to the last answer. Nothing is judged until the end. */
 export class Drill {
   readonly boardEl: HTMLElement;
@@ -55,7 +59,9 @@ export class Drill {
       h('p', {}, figurines(this.e.before)),
       h('p.line-to-follow', {}, figurines(lineText(this.e.fen, nodes.map((n) => n.uci)))),
       h('p', {}, 'Odigraj poteze u glavi. Koliko jasno vidiš završnu poziciju?'),
-      this.level === 1 ? h('p.muted', {}, 'Kad izabereš, figure nestaju i odgovaraš uz praznu tablu.') : null,
+      this.level === 1 ? h('label.option', {},
+        h('input', { type: 'checkbox', checked: !keepPieces(), onchange: (ev: Event) => localStorage.setItem(KEEP_KEY, (ev.target as HTMLInputElement).checked ? 'no' : 'yes') }),
+        'Skloni figure pre pitanja') : null,
       h('div.choices', {}, rate(1, 'Jasno vidim sve'), rate(2, 'Vidim većinu'), rate(3, 'Ne vidim promene')),
       this.level > 1 ? h('p', {}, h('button.link', { onclick: () => { pause(); this.peeks++; this.memorize(); } }, 'Pogledaj poziciju ponovo'), h('small', {}, ' Računa se kao pomoć.')) : null);
   }
@@ -63,12 +69,14 @@ export class Drill {
   private ask(i: number) {
     const q = this.asked[i];
     if (!q) { this.rebuild(); return; }
-    // The answers come from the picture in the head on every level, so the pieces are gone by now.
-    if (this.level === 3 && q.kind !== 'find') this.board.hide();
+    const kept = this.level === 1 && keepPieces();
+    if (kept) this.board.show(lineOf(this.e).start);
+    else if (this.level === 3 && q.kind !== 'find') this.board.hide();
     else this.board.show({});
     this.board.onTap = () => {};
     const answer = (a: Answer) => { this.given.push({ question: q, answer: a, right: isRight(q, a) }); this.ask(i + 1); };
-    const title = [h('p.muted', {}, `Pitanje ${i + 1} od ${this.asked.length}`), h('h3', {}, questionText(q))];
+    const title = [h('p.muted', {}, `Pitanje ${i + 1} od ${this.asked.length}`), h('h3', {}, questionText(q)),
+      kept ? h('p.muted', {}, 'Na tabli je početna pozicija, a pitanje je o završnoj.') : null];
     if (q.kind === 'material') {
       this.panel(...title, h('div.choices', {}, ...q.options.map((o) => h('button', { onclick: () => answer(o) }, o))));
     } else if (q.kind === 'square') {

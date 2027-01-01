@@ -11,7 +11,7 @@ Aplikacija radi na http://localhost:5317. Napredak se čuva u browseru u kojem j
 
 ## Vizuelizacija
 
-Tab „Vizuelizacija“ vežba praćenje poteza u glavi: zagrevanje sa nekoliko figura, pa vežbe na tri stepena (pozicija se vidi, prazna tabla, bez table).
+Tab „Vizuelizacija“ vežba praćenje poteza u glavi: zagrevanje sa nekoliko figura, pa vežbe na tri stepena (pozicija se vidi, prazna tabla, bez table). Na prvom stepenu biraš da li figure nestaju pre pitanja ili početna pozicija ostaje na tabli.
 
 ## Na telefonu
 
